@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdndds.pawman.core.datastore.PawmanPreferences
+import com.rdndds.pawman.core.diagnostics.HardwareDumpExporter
 import com.rdndds.pawman.core.root.RootShell
 import com.rdndds.pawman.core.sysfs.HardwareDetectors
 import com.rdndds.pawman.core.sysfs.PartitionInfo
@@ -250,6 +251,27 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
+  fun exportHardwareConfig(targetUri: Uri) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(isBusy = true) }
+      val ok = withContext(Dispatchers.IO) {
+        runCatching {
+          val json = HardwareDumpExporter.collectJson()
+          val resolver = getApplication<Application>().contentResolver
+          resolver.openOutputStream(targetUri)?.use { output ->
+            output.write(json.toByteArray(Charsets.UTF_8))
+          } != null
+        }.getOrDefault(false)
+      }
+      _uiState.update {
+        it.copy(
+          isBusy = false,
+          statusMessage = if (ok) "Hardware config exported" else "Failed to export hardware config",
+        )
+      }
+    }
+  }
+
   fun clearStatusMessage() {
     _uiState.update { it.copy(statusMessage = null) }
   }
@@ -290,6 +312,13 @@ fun BackupScreen(
     pendingExport = null
     if (uri != null && target != null) {
       viewModel.exportBackup(target, uri)
+    }
+  }
+  val hwExportLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json"),
+  ) { uri ->
+    if (uri != null) {
+      viewModel.exportHardwareConfig(uri)
     }
   }
   val dateFormat = remember { SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.getDefault()) }
@@ -407,6 +436,39 @@ fun BackupScreen(
                 }
               }
             }
+          }
+        }
+      }
+    }
+
+    item(key = "hw-export") {
+      Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Column(
+          modifier = Modifier.padding(18.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Text(
+            text = "HARDWARE CONFIG",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = "Export CPU, GPU, thermal, battery, and partition nodes as JSON for device support.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          FilledTonalButton(
+            enabled = !uiState.isBusy,
+            onClick = { hwExportLauncher.launch(HardwareDumpExporter.suggestedFileName()) },
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Export Hardware Config (.json)")
           }
         }
       }

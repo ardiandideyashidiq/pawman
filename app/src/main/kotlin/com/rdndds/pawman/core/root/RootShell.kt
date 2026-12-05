@@ -22,6 +22,9 @@ object RootShell {
   @Volatile
   private var rootFsService: IRootFsService? = null
 
+  val isServiceBound: Boolean
+    get() = rootFsService != null
+
   fun attachRootService(service: IRootFsService?) {
     rootFsService = service
   }
