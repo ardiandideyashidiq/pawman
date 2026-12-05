@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle outer chip-pin accents around main pad -->
+    <path
+        android:fillColor="#669BE7C4"
+        android:pathData="M45,76h3v5.5a1.5,1.5 0,0 1,-3 0z M52.5,76h3v6.5a1.5,1.5 0,0 1,-3 0z M60,76h3v5.5a1.5,1.5 0,0 1,-3 0z" />
+
+    <!-- Far-left toe bean (tilted outward) -->
+    <group
+        android:pivotX="32.5"
+        android:pivotY="48.5"
+        android:rotation="-22">
+        <path android:pathData="M32.5,41.5 C36.1,41.5 38.5,44.4 38.5,48.5 C38.5,52.6 36.1,55.5 32.5,55.5 C28.9,55.5 26.5,52.6 26.5,48.5 C26.5,44.4 28.9,41.5 32.5,41.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="38.5"
+                    android:endY="55.5"
+                    android:startX="26.5"
+                    android:startY="41.5"
+                    android:type="linear">
+                    <item android:color="#C4F7DF" android:offset="0.0" />
+                    <item android:color="#8CE0B9" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Inner-left toe bean -->
+    <group
+        android:pivotX="45.5"
+        android:pivotY="37.5"
+        android:rotation="-8">
+        <path android:pathData="M45.5,29.5 C49.4,29.5 52,32.8 52,37.5 C52,42.2 49.4,45.5 45.5,45.5 C41.6,45.5 39,42.2 39,37.5 C39,32.8 41.6,29.5 45.5,29.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="52"
+                    android:endY="45.5"
+                    android:startX="39"
+                    android:startY="29.5"
+                    android:type="linear">
+                    <item android:color="#C4F7DF" android:offset="0.0" />
+                    <item android:color="#8CE0B9" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Inner-right toe bean -->
+    <group
+        android:pivotX="62.5"
+        android:pivotY="37.5"
+        android:rotation="8">
+        <path android:pathData="M62.5,29.5 C66.4,29.5 69,32.8 69,37.5 C69,42.2 66.4,45.5 62.5,45.5 C58.6,45.5 56,42.2 56,37.5 C56,32.8 58.6,29.5 62.5,29.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="69"
+                    android:endY="45.5"
+                    android:startX="56"
+                    android:startY="29.5"
+                    android:type="linear">
+                    <item android:color="#C4F7DF" android:offset="0.0" />
+                    <item android:color="#8CE0B9" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Far-right toe bean (tilted outward) -->
+    <group
+        android:pivotX="75.5"
+        android:pivotY="48.5"
+        android:rotation="22">
+        <path android:pathData="M75.5,41.5 C79.1,41.5 81.5,44.4 81.5,48.5 C81.5,52.6 79.1,55.5 75.5,55.5 C71.9,55.5 69.5,52.6 69.5,48.5 C69.5,44.4 71.9,41.5 75.5,41.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="81.5"
+                    android:endY="55.5"
+                    android:startX="69.5"
+                    android:startY="41.5"
+                    android:type="linear">
+                    <item android:color="#C4F7DF" android:offset="0.0" />
+                    <item android:color="#8CE0B9" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Main paw pad (sculpted squircle-pad) -->
+    <path android:pathData="M54,48 C63.5,48 72,54.8 72,64.2 C72,72.2 66.2,76.8 59.5,76.8 C56.8,76.8 55.6,75.8 54,75.8 C52.4,75.8 51.2,76.8 48.5,76.8 C41.8,76.8 36,72.2 36,64.2 C36,54.8 44.5,48 54,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="72"
+                android:endY="77"
+                android:startX="36"
+                android:startY="48"
+                android:type="linear">
+                <item android:color="#C4F7DF" android:offset="0.0" />
+                <item android:color="#7ED8B0" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner kernel die cutout (dark emerald) -->
+    <path
+        android:fillColor="#0E291E"
+        android:pathData="M48.5,56.5 h11 a3,3 0,0 1,3 3 v8 a3,3 0,0 1,-3 3 h-11 a3,3 0,0 1,-3 -3 v-8 a3,3 0,0 1,3 -3 z" />
+
+    <!-- Crisp kernel bolt inside the die -->
+    <path
+        android:fillColor="#B7F3D8"
+        android:pathData="M55.2,58.8 L50.4,64.2 L53.6,64.2 L52.8,68.4 L57.6,62.8 L54.4,62.8 Z" />
+</vector>
