@@ -92,7 +92,10 @@ fun MainNavigation() {
   ) {
     NavDisplay(
       backStack = backStack,
-      onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+      onBack = {
+        navVisible = true
+        if (backStack.size > 1) backStack.removeLastOrNull()
+      },
       entryProvider = entryProvider {
         entry<MonitorRoute> {
           LiveMonitorScreen(
@@ -158,8 +161,13 @@ fun MainNavigation() {
             onClick = {
               navVisible = true
               if (!selected) {
-                backStack.clear()
-                backStack.add(tab.route)
+                if (tab.route == MonitorRoute) {
+                  while (backStack.size > 1) backStack.removeLastOrNull()
+                } else {
+                  backStack.remove(tab.route)
+                  if (backStack.isEmpty()) backStack.add(MonitorRoute)
+                  backStack.add(tab.route)
+                }
               }
             },
             shape = RoundedCornerShape(24.dp),
