@@ -96,14 +96,13 @@ data class BackupUiState(
 
 class BackupViewModel(application: Application) : AndroidViewModel(application) {
   private val prefs = PawmanPreferences(application)
-  private val backupDir = File(application.getExternalFilesDir(null), "partition_backups").apply { mkdirs() }
+  private val backupDir = File(
+    application.getExternalFilesDir(null) ?: application.filesDir,
+    "partition_backups",
+  ).apply { mkdirs() }
 
   private val _uiState = MutableStateFlow(BackupUiState())
   val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
-
-  init {
-    refresh()
-  }
 
   fun refresh() {
     viewModelScope.launch {
@@ -155,14 +154,17 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
       val qOut = RootShell.quote(outFile.absolutePath)
       val qMd5 = RootShell.quote("${outFile.absolutePath}.md5")
       val res = RootShell.exec(
-        "cat $qDev > $qOut",
-        "md5sum $qOut > $qMd5",
+        "cat $qDev > $qOut && md5sum $qOut > $qMd5 && (chmod 0644 $qOut $qMd5 2>/dev/null || true)",
       )
       if (res.isSuccess && outFile.exists() && outFile.length() > 0L) {
         prefs.setString("backup_part_$safeName", partition.name)
         if (note.isNotBlank()) prefs.setBackupNote(safeName, note.trim())
         _uiState.update { it.copy(isBusy = false, statusMessage = "Saved $safeName") }
       } else {
+        withContext(Dispatchers.IO) {
+          outFile.delete()
+          File("${outFile.absolutePath}.md5").delete()
+        }
         _uiState.update { it.copy(isBusy = false, statusMessage = "Backup failed (root required)") }
       }
       refresh()
@@ -221,6 +223,7 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
       File("${item.filePath}.md5").delete()
       prefs.setBackupNote(item.fileName, "")
       prefs.setString("backup_part_${item.fileName}", "")
+      _uiState.update { it.copy(statusMessage = "Deleted ${item.fileName}") }
       refresh()
     }
   }
@@ -264,7 +267,13 @@ fun BackupScreen(
   }
   LaunchedEffect(uiState.statusMessage) {
     uiState.statusMessage?.let { msg ->
-      PawmanToaster.show(msg, isError = msg.contains("fail", ignoreCase = true) || msg.contains("invalid", ignoreCase = true) || msg.contains("mismatch", ignoreCase = true))
+      PawmanToaster.show(
+        msg,
+        isError = msg.contains("fail", ignoreCase = true) ||
+          msg.contains("invalid", ignoreCase = true) ||
+          msg.contains("mismatch", ignoreCase = true) ||
+          msg.contains("not found", ignoreCase = true),
+      )
       viewModel.clearStatusMessage()
     }
   }

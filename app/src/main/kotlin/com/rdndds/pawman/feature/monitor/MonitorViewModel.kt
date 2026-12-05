@@ -25,7 +25,12 @@ class MonitorViewModel(application: Application) : AndroidViewModel(application)
   private var pollingJob: Job? = null
 
   fun selectSection(section: MonitorSection) {
+    if (_uiState.value.selectedSection == section) return
     _uiState.update { it.copy(selectedSection = section) }
+    if (pollingJob?.isActive == true) {
+      stopPolling()
+      startPolling()
+    }
   }
 
   fun startPolling() {

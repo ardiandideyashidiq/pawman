@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +62,8 @@ object PawmanToaster {
 @Composable
 fun PawmanSonnerHost(modifier: Modifier = Modifier) {
   val toast by PawmanToaster.current.collectAsStateWithLifecycle()
+  var lastToast by remember { mutableStateOf<SonnerToast?>(null) }
+  if (toast != null) lastToast = toast
 
   LaunchedEffect(toast?.id) {
     if (toast != null) {
@@ -79,7 +84,7 @@ fun PawmanSonnerHost(modifier: Modifier = Modifier) {
       enter = slideInVertically(PawmanMotion.fastSpatial()) { -it } + fadeIn(PawmanMotion.defaultEffects()),
       exit = slideOutVertically(PawmanMotion.fastSpatial()) { -it } + fadeOut(PawmanMotion.fastEffects()),
     ) {
-      val current = toast ?: return@AnimatedVisibility
+      val current = toast ?: lastToast ?: return@AnimatedVisibility
       val bg = if (current.isError) MaterialTheme.colorScheme.errorContainer
       else MaterialTheme.colorScheme.surfaceContainerHighest
       val fg = if (current.isError) MaterialTheme.colorScheme.onErrorContainer

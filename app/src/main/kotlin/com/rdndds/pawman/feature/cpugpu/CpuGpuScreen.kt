@@ -35,8 +35,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +47,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +88,7 @@ fun CpuGpuScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   var activeSheet by remember { mutableStateOf<PickerSheet?>(null) }
+  var confirmReset by remember { mutableStateOf(false) }
 
   LifecycleStartEffect(Unit) {
     viewModel.refresh()
@@ -92,7 +97,10 @@ fun CpuGpuScreen(
 
   LaunchedEffect(uiState.statusMessage) {
     uiState.statusMessage?.let { msg ->
-      PawmanToaster.show(msg, isError = msg.contains("Failed", ignoreCase = true))
+      PawmanToaster.show(
+        msg,
+        isError = msg.contains("Failed", ignoreCase = true) || msg.contains("error", ignoreCase = true),
+      )
       viewModel.clearStatusMessage()
     }
   }
@@ -115,7 +123,33 @@ fun CpuGpuScreen(
           style = MaterialTheme.typography.headlineLarge,
           fontWeight = FontWeight.Bold,
         )
-        headerTrailing()
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          if (uiState.clusters.isNotEmpty() || uiState.gpu.info.type != GpuType.UNSUPPORTED) {
+            Surface(
+              onClick = { confirmReset = true },
+              shape = CircleShape,
+              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+              contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset to defaults", modifier = Modifier.size(16.dp))
+                Text(
+                  text = "Reset",
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
+            }
+          }
+          headerTrailing()
+        }
       }
     }
 
@@ -702,6 +736,29 @@ fun CpuGpuScreen(
         }
       }
     }
+  }
+
+  if (confirmReset) {
+    AlertDialog(
+      onDismissRequest = { confirmReset = false },
+      title = { Text("Reset CPU & GPU?") },
+      text = { Text("Restore default min/max frequencies, stock governors, bring all CPU cores online, and clear Apply on Boot.") },
+      confirmButton = {
+        Button(
+          onClick = {
+            viewModel.resetToDefaults()
+            confirmReset = false
+          },
+        ) {
+          Text("Reset")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmReset = false }) {
+          Text("Cancel")
+        }
+      },
+    )
   }
 }
 

@@ -3,6 +3,7 @@ package com.rdndds.pawman.feature.cpugpu
 import com.rdndds.pawman.core.datastore.PawmanPreferences
 import com.rdndds.pawman.core.root.RootShell
 import com.rdndds.pawman.core.sysfs.CpuCluster
+import com.rdndds.pawman.core.sysfs.GpuControl
 import com.rdndds.pawman.core.sysfs.GpuInfo
 import com.rdndds.pawman.core.sysfs.GpuType
 import com.rdndds.pawman.core.sysfs.HardwareDetectors
@@ -74,11 +75,14 @@ class CpuGpuRepository(private val prefs: PawmanPreferences) {
       ?.distinct()
       ?.sorted()
       .orEmpty()
-    val govs = batch[availGovPath]
-      ?.split(Regex("\\s+"))
-      ?.filter { it.isNotBlank() }
-      ?.distinct()
-      .orEmpty()
+    val govs = GpuControl.filterSelectableGovernors(
+      available = batch[availGovPath]
+        ?.split(Regex("\\s+"))
+        ?.filter { it.isNotBlank() }
+        ?.distinct()
+        .orEmpty(),
+      currentGov = rawGov,
+    )
     val boot = prefs.gpuApplyOnBootFlow().first()
 
     return GpuControlState(
@@ -97,10 +101,11 @@ class CpuGpuRepository(private val prefs: PawmanPreferences) {
   }
 
   suspend fun setClusterMaxFreq(cluster: CpuCluster, khz: Long): Boolean {
+    val lock = cluster.maxFreqKhz > 0L && khz < cluster.maxFreqKhz
     return RootShell.writeSysfs(
       "${cluster.policyPath}/scaling_max_freq",
       khz.toString(),
-      lockReadOnly = true,
+      lockReadOnly = lock,
     )
   }
 
@@ -132,12 +137,51 @@ class CpuGpuRepository(private val prefs: PawmanPreferences) {
   }
 
   suspend fun setGpuMaxFreq(info: GpuInfo, rawFreq: Long): Boolean {
-    val path = info.maxFreqPath ?: return false
-    return RootShell.writeSysfs(path, rawFreq.toString())
+    return GpuControl.applyMaxFreq(info, rawFreq)
   }
 
   suspend fun setGpuGovernor(info: GpuInfo, governor: String): Boolean {
-    val path = info.governorPath ?: return false
-    return RootShell.writeSysfs(path, governor)
+    return GpuControl.applyGovernor(info, governor)
+  }
+
+  suspend fun resetClusterToDefault(state: ClusterControlState): Boolean {
+    val base = state.cluster.policyPath
+    val defaultMax = state.availableFreqsKhz.maxOrNull() ?: state.cluster.maxFreqKhz
+    val defaultMin = state.availableFreqsKhz.minOrNull() ?: 0L
+    val defaultGov = listOf("sugov_ext", "schedutil", "walt", "interactive")
+      .firstOrNull { it in state.availableGovernors }
+      ?: state.availableGovernors.firstOrNull()
+
+    var ok = true
+    if (defaultMax > 0L) {
+      ok = RootShell.writeSysfs("$base/scaling_max_freq", defaultMax.toString(), lockReadOnly = false) && ok
+    }
+    if (defaultMin > 0L) {
+      ok = RootShell.writeSysfs("$base/scaling_min_freq", defaultMin.toString(), lockReadOnly = false) && ok
+    }
+    if (defaultGov != null) {
+      ok = RootShell.writeSysfs("$base/scaling_governor", defaultGov, lockReadOnly = false) && ok
+    }
+    return ok
+  }
+
+  suspend fun resetGpuToDefault(gpu: GpuControlState): Boolean {
+    if (gpu.info.type == GpuType.UNSUPPORTED) return true
+    var ok = true
+    val maxRaw = gpu.availableFreqsRaw.maxOrNull() ?: 0L
+    if (maxRaw > 0L) {
+      ok = GpuControl.applyMaxFreq(gpu.info, maxRaw) && ok
+    }
+    val defaultGov = if (gpu.info.type == GpuType.MALI_MTK_GED) {
+      "userspace"
+    } else {
+      listOf("msm-adreno-tz", "simple_ondemand", "userspace")
+        .firstOrNull { it in gpu.availableGovernors }
+        ?: gpu.availableGovernors.firstOrNull { it != "dummy" && it != "powersave" }
+    }
+    if (defaultGov != null) {
+      ok = setGpuGovernor(gpu.info, defaultGov) && ok
+    }
+    return ok
   }
 }

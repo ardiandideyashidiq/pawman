@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rdndds.pawman.core.datastore.PawmanPreferences
 import com.rdndds.pawman.core.root.RootShell
+import com.rdndds.pawman.core.sysfs.GpuControl
 import com.rdndds.pawman.core.sysfs.GpuType
 import com.rdndds.pawman.core.sysfs.HardwareDetectors
 import com.rdndds.pawman.feature.batterytips.CpuUnderclockTier
@@ -46,11 +47,13 @@ class BootRestoreWorker(
       val maxKhz = prefs.getString("cpu_max_${cluster.id}")
       val gov = prefs.getString("cpu_gov_${cluster.id}")
       for (core in cluster.cores) {
-        maxKhz?.let {
+        maxKhz?.let { maxStr ->
+          val maxVal = maxStr.toLongOrNull() ?: 0L
+          val lock = cluster.maxFreqKhz > 0L && maxVal > 0L && maxVal < cluster.maxFreqKhz
           RootShell.writeSysfs(
             "/sys/devices/system/cpu/cpu$core/cpufreq/scaling_max_freq",
-            it,
-            lockReadOnly = true,
+            maxStr,
+            lockReadOnly = lock,
           )
         }
         minKhz?.let { RootShell.writeSysfs("/sys/devices/system/cpu/cpu$core/cpufreq/scaling_min_freq", it) }
@@ -68,10 +71,10 @@ class BootRestoreWorker(
     if (prefs.getBoolean("gpu_boot")) {
       val gpu = HardwareDetectors.detectGpu()
       if (gpu.type != GpuType.UNSUPPORTED) {
-        prefs.getString("gpu_max")?.let { max -> gpu.maxFreqPath?.let { RootShell.writeSysfs(it, max) } }
+        prefs.getString("gpu_max")?.toLongOrNull()?.let { max -> GpuControl.applyMaxFreq(gpu, max) }
         prefs.getString("gpu_gov")?.let { gov ->
           if (gov != "dummy" && gov != "MTK GED" && gov != "Hardware DVFS") {
-            gpu.governorPath?.let { RootShell.writeSysfs(it, gov) }
+            GpuControl.applyGovernor(gpu, gov)
           }
         }
       }
@@ -85,7 +88,7 @@ class BootRestoreWorker(
     }
     if (prefs.getBoolean("tip_gpu_underclock")) {
       val gpu = HardwareDetectors.detectGpu()
-      gpu.governorPath?.let { RootShell.writeSysfs(it, "powersave") }
+      GpuControl.applyGovernor(gpu, "powersave")
     }
     if (prefs.getBoolean("tip_power_saving")) {
       RootShell.exec("settings put global low_power 1", "setprop fku.perf.profile 0")

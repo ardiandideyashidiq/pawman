@@ -17,25 +17,25 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
   private val _uiState = MutableStateFlow(CpuGpuUiState())
   val uiState: StateFlow<CpuGpuUiState> = _uiState.asStateFlow()
 
-  init {
-    refresh()
-  }
-
   fun refresh() {
     viewModelScope.launch {
-      _uiState.update { it.copy(isLoading = true) }
-      val clusters = repository.loadClusters()
-      val cores = repository.loadCoreStates(clusters)
-      val gpu = repository.loadGpu()
-      _uiState.update {
-        it.copy(
-          isLoading = false,
-          clusters = clusters,
-          cores = cores,
-          selectedClusterIndex = it.selectedClusterIndex.coerceIn(0, (clusters.size - 1).coerceAtLeast(0)),
-          gpu = gpu,
-        )
-      }
+      refreshData()
+    }
+  }
+
+  private suspend fun refreshData() {
+    _uiState.update { it.copy(isLoading = true) }
+    val clusters = repository.loadClusters()
+    val cores = repository.loadCoreStates(clusters)
+    val gpu = repository.loadGpu()
+    _uiState.update {
+      it.copy(
+        isLoading = false,
+        clusters = clusters,
+        cores = cores,
+        selectedClusterIndex = it.selectedClusterIndex.coerceIn(0, (clusters.size - 1).coerceAtLeast(0)),
+        gpu = gpu,
+      )
     }
   }
 
@@ -52,7 +52,10 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
         if (state.applyOnBoot) {
           prefs.setClusterApplyOnBoot(state.cluster.id, true, clamped, state.maxFreqKhz, state.governor)
         }
-        refresh()
+        refreshData()
+        if (clamped != khz) {
+          _uiState.update { it.copy(statusMessage = "Clamped min frequency to max (${clamped / 1000L} MHz)") }
+        }
       } else {
         _uiState.update { it.copy(statusMessage = "Failed to set min frequency (root required)") }
       }
@@ -71,7 +74,7 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
         if (state.applyOnBoot) {
           prefs.setClusterApplyOnBoot(state.cluster.id, true, minOf(state.minFreqKhz, khz), khz, state.governor)
         }
-        refresh()
+        refreshData()
       } else {
         _uiState.update { it.copy(statusMessage = "Failed to set max frequency (root required)") }
       }
@@ -86,7 +89,7 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
         if (state.applyOnBoot) {
           prefs.setClusterApplyOnBoot(state.cluster.id, true, state.minFreqKhz, state.maxFreqKhz, governor)
         }
-        refresh()
+        refreshData()
       } else {
         _uiState.update { it.copy(statusMessage = "Failed to set governor (root required)") }
       }
@@ -131,7 +134,7 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
       if (ok) {
         prefs.setBoolean("tip_gpu_underclock", false)
         if (gpu.applyOnBoot) prefs.setGpuApplyOnBoot(true, rawFreq, gpu.rawGovernor)
-        refresh()
+        refreshData()
       } else {
         _uiState.update { it.copy(statusMessage = "Failed to set GPU max frequency") }
       }
@@ -145,7 +148,7 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
       if (ok) {
         prefs.setBoolean("tip_gpu_underclock", false)
         if (gpu.applyOnBoot) prefs.setGpuApplyOnBoot(true, gpu.maxFreqRaw, governor)
-        refresh()
+        refreshData()
       } else {
         _uiState.update { it.copy(statusMessage = "Failed to set GPU governor") }
       }
@@ -157,6 +160,36 @@ class CpuGpuViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch {
       prefs.setGpuApplyOnBoot(enabled, gpu.maxFreqRaw, gpu.rawGovernor)
       _uiState.update { it.copy(gpu = it.gpu.copy(applyOnBoot = enabled)) }
+    }
+  }
+
+  fun resetToDefaults() {
+    val current = _uiState.value
+    viewModelScope.launch {
+      var ok = true
+      for (cluster in current.clusters) {
+        ok = repository.resetClusterToDefault(cluster) && ok
+        if (cluster.applyOnBoot) {
+          prefs.setClusterApplyOnBoot(cluster.cluster.id, false, null, null, null)
+        }
+      }
+      for (core in current.cores) {
+        if (core.coreIndex != 0 && !core.online) {
+          ok = repository.setCoreOnline(core.coreIndex, true) && ok
+        }
+      }
+      ok = repository.resetGpuToDefault(current.gpu) && ok
+      if (current.gpu.applyOnBoot) {
+        prefs.setGpuApplyOnBoot(false, null, null)
+      }
+      prefs.setString("tip_cpu_underclock", "OFF")
+      prefs.setBoolean("tip_gpu_underclock", false)
+      refreshData()
+      _uiState.update {
+        it.copy(
+          statusMessage = if (ok) "Reset CPU & GPU to defaults" else "Reset completed with some errors (root required)",
+        )
+      }
     }
   }
 

@@ -49,6 +49,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rdndds.pawman.core.datastore.PawmanPreferences
 import com.rdndds.pawman.core.root.RootShell
+import com.rdndds.pawman.core.sysfs.GpuControl
 import com.rdndds.pawman.core.sysfs.GpuType
 import com.rdndds.pawman.core.sysfs.HardwareDetectors
 import com.rdndds.pawman.ui.components.PawmanToaster
@@ -120,10 +121,6 @@ class BatteryTipsViewModel(application: Application) : AndroidViewModel(applicat
   )
   val uiState: StateFlow<BatteryTipsUiState> = _uiState.asStateFlow()
 
-  init {
-    refresh()
-  }
-
   fun refresh() {
     viewModelScope.launch {
       val gpu = HardwareDetectors.detectGpu()
@@ -188,18 +185,25 @@ class BatteryTipsViewModel(application: Application) : AndroidViewModel(applicat
             GpuType.ADRENO_KGSL -> "${gpu.basePath}/devfreq/available_governors"
             else -> "${gpu.basePath}/available_governors"
           }
-          val availGovs = RootShell.readFile(availGovsPath)
-            ?.split(Regex("\\s+"))
-            ?.filter { it.isNotBlank() && it != "powersave" && it != "dummy" }
-            .orEmpty()
-          val preferred = listOf("msm-adreno-tz", "simple_ondemand", "userspace")
-            .firstOrNull { it in availGovs }
+          val availGovs = GpuControl.filterSelectableGovernors(
+            available = RootShell.readFile(availGovsPath)
+              ?.split(Regex("\\s+"))
+              ?.filter { it.isNotBlank() && it != "powersave" }
+              .orEmpty(),
+            currentGov = "",
+          )
+          val preferred = if (gpu.type == GpuType.MALI_MTK_GED) {
+            "userspace".takeIf { it in availGovs }
+          } else {
+            listOf("msm-adreno-tz", "simple_ondemand", "userspace")
+              .firstOrNull { it in availGovs }
+          }
           val candidates = listOfNotNull(
             savedPrev,
             preferred,
             availGovs.firstOrNull(),
           ).distinct()
-          candidates.any { gov -> RootShell.writeSysfs(govPath, gov) }
+          candidates.any { gov -> GpuControl.applyGovernor(gpu, gov) }
         }
       } else {
         false
