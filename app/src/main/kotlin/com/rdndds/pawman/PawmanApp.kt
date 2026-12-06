@@ -24,27 +24,45 @@ class PawmanApp : Application() {
   private val rootServiceConnection = object : ServiceConnection {
     override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
       RootShell.attachRootService(IRootFsService.Stub.asInterface(service))
+      _rootServiceBound.value = true
     }
 
     override fun onServiceDisconnected(name: ComponentName?) {
       RootShell.attachRootService(null)
+      _rootServiceBound.value = false
     }
   }
 
   override fun onCreate() {
     super.onCreate()
+    instance = this
+    requestRoot()
+  }
+
+  fun requestRootInternal() {
+    _rootStatus.value = RootStatus.CHECKING
     Shell.getShell { shell ->
       val granted = shell.isRoot
       _rootStatus.value = if (granted) RootStatus.GRANTED else RootStatus.DENIED
-      if (granted) {
+      if (granted && !_rootServiceBound.value) {
         RootService.bind(Intent(this, PawmanRootService::class.java), rootServiceConnection)
       }
     }
   }
 
   companion object {
+    @Volatile
+    private var instance: PawmanApp? = null
+
     private val _rootStatus = MutableStateFlow(RootStatus.CHECKING)
     val rootStatus: StateFlow<RootStatus> = _rootStatus.asStateFlow()
+
+    private val _rootServiceBound = MutableStateFlow(false)
+    val rootServiceBound: StateFlow<Boolean> = _rootServiceBound.asStateFlow()
+
+    fun requestRoot() {
+      instance?.requestRootInternal()
+    }
 
     init {
       Shell.enableVerboseLogging = BuildConfig.DEBUG

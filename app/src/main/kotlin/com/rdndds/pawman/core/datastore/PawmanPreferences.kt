@@ -48,6 +48,13 @@ class PawmanPreferences(private val context: Context) {
     }
   }
 
+  fun onboardingCompletedFlow(): Flow<Boolean> =
+    context.pawmanDataStore.data.map { it[booleanPreferencesKey("onboarding_completed")] ?: false }
+
+  suspend fun setOnboardingCompleted(completed: Boolean) {
+    context.pawmanDataStore.edit { it[booleanPreferencesKey("onboarding_completed")] = completed }
+  }
+
   suspend fun setBoolean(key: String, value: Boolean) {
     context.pawmanDataStore.edit { it[booleanPreferencesKey(key)] = value }
   }
