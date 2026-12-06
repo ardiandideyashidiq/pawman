@@ -55,6 +55,13 @@ class PawmanPreferences(private val context: Context) {
     context.pawmanDataStore.edit { it[booleanPreferencesKey("onboarding_completed")] = completed }
   }
 
+  fun monitorNotificationEnabledFlow(): Flow<Boolean> =
+    context.pawmanDataStore.data.map { it[booleanPreferencesKey("monitor_notif_enabled")] ?: false }
+
+  suspend fun setMonitorNotificationEnabled(enabled: Boolean) {
+    context.pawmanDataStore.edit { it[booleanPreferencesKey("monitor_notif_enabled")] = enabled }
+  }
+
   suspend fun setBoolean(key: String, value: Boolean) {
     context.pawmanDataStore.edit { it[booleanPreferencesKey(key)] = value }
   }
