@@ -5,59 +5,29 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Bottom chip pins -->
+    <!-- Outer-left toe -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M45,76h3v5.5a1.5,1.5 0,0 1,-3 0z M52.5,76h3v6.5a1.5,1.5 0,0 1,-3 0z M60,76h3v5.5a1.5,1.5 0,0 1,-3 0z" />
+        android:pathData="M33,48m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0" />
 
-    <!-- Far-left toe bean -->
-    <group
-        android:pivotX="32.5"
-        android:pivotY="48.5"
-        android:rotation="-22">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M32.5,41.5 C36.1,41.5 38.5,44.4 38.5,48.5 C38.5,52.6 36.1,55.5 32.5,55.5 C28.9,55.5 26.5,52.6 26.5,48.5 C26.5,44.4 28.9,41.5 32.5,41.5 Z" />
-    </group>
+    <!-- Inner-left toe -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M45.5,37m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
 
-    <!-- Inner-left toe bean -->
-    <group
-        android:pivotX="45.5"
-        android:pivotY="37.5"
-        android:rotation="-8">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M45.5,29.5 C49.4,29.5 52,32.8 52,37.5 C52,42.2 49.4,45.5 45.5,45.5 C41.6,45.5 39,42.2 39,37.5 C39,32.8 41.6,29.5 45.5,29.5 Z" />
-    </group>
+    <!-- Inner-right toe -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62.5,37m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
 
-    <!-- Inner-right toe bean -->
-    <group
-        android:pivotX="62.5"
-        android:pivotY="37.5"
-        android:rotation="8">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M62.5,29.5 C66.4,29.5 69,32.8 69,37.5 C69,42.2 66.4,45.5 62.5,45.5 C58.6,45.5 56,42.2 56,37.5 C56,32.8 58.6,29.5 62.5,29.5 Z" />
-    </group>
+    <!-- Outer-right toe -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M75,48m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0" />
 
-    <!-- Far-right toe bean -->
-    <group
-        android:pivotX="75.5"
-        android:pivotY="48.5"
-        android:rotation="22">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M75.5,41.5 C79.1,41.5 81.5,44.4 81.5,48.5 C81.5,52.6 79.1,55.5 75.5,55.5 C71.9,55.5 69.5,52.6 69.5,48.5 C69.5,44.4 71.9,41.5 75.5,41.5 Z" />
-    </group>
-
-    <!-- Main paw pad with hollowed-out kernel die (evenOdd fillType) -->
+    <!-- Main geometric pad with negative-space terminal chevron cutout -->
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M54,48 C63.5,48 72,54.8 72,64.2 C72,72.2 66.2,76.8 59.5,76.8 C56.8,76.8 55.6,75.8 54,75.8 C52.4,75.8 51.2,76.8 48.5,76.8 C41.8,76.8 36,72.2 36,64.2 C36,54.8 44.5,48 54,48 Z M48.5,56.5 h11 a3,3 0,0 1,3 3 v8 a3,3 0,0 1,-3 3 h-11 a3,3 0,0 1,-3 -3 v-8 a3,3 0,0 1,3 -3 z" />
-
-    <!-- Kernel bolt inside the hollowed die -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M55.2,58.8 L50.4,64.2 L53.6,64.2 L52.8,68.4 L57.6,62.8 L54.4,62.8 Z" />
+        android:pathData="M54,48 C63.5,48 70.5,54.8 70.5,63.5 C70.5,70.8 65.2,75.5 58.8,75.5 C56.6,75.5 55.4,74.6 54,74.6 C52.6,74.6 51.4,75.5 49.2,75.5 C42.8,75.5 37.5,70.8 37.5,63.5 C37.5,54.8 44.5,48 54,48 Z M49.5,57.5 L57.5,62.5 L49.5,67.5 L49.5,64.8 L53.4,62.5 L49.5,60.2 Z" />
 </vector>
